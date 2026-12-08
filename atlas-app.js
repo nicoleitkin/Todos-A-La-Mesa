@@ -173,7 +173,7 @@ const stSel = gStamp.selectAll("g.est").data(order, r => r.ing).join("g").attr("
   .attr("aria-label", r => `Estampilla ${r.i.num}, ${r.i.n}. ${r.pasos.map(s => PROC[s.p].n).join(", ")}`)
   .attr("transform", r => `translate(${r.sx},${r.sy}) rotate(${r.rot})`);
 const face = stSel.append("g").attr("class", "face");
-face.append("image").attr("href", r => `img/est2/${r.i.stamp}.webp`).attr("x", -SW / 2).attr("y", -SH / 2).attr("width", SW).attr("height", SH);
+face.append("image").attr("href", r => `${r.i.stamp}.webp`).attr("x", -SW / 2).attr("y", -SH / 2).attr("width", SW).attr("height", SH);
 face.append("rect").attr("class", "marco").attr("x", -SW / 2 - 5).attr("y", -SH / 2 - 5).attr("width", SW + 10).attr("height", SH + 10);
 stSel.on("mouseenter focus", (e, r) => hover(r)).on("mouseleave blur", () => hover(null))
   .on("click", (e, r) => { e.stopPropagation(); select(S.sel === r.ing ? null : r.ing); })
@@ -351,7 +351,7 @@ function sealSVG(s, k) {
 const SPOTS = [[80, 4], [26, 12], [6, 52], [24, 92]];   // arriba y a la izquierda: lo que no tapa la postal
 function showPostal(r) {
   const i = r.i;
-  postal.querySelector(".f").src = `img/est2/${i.stamp}.webp`;
+  postal.querySelector(".f").src = `${i.stamp}.webp`;
   postal.querySelector(".f").alt = `Estampilla ${i.num}, ${i.n}`;
   postal.querySelector(".cancel").innerHTML = `<svg class="ondas" viewBox="0 0 160 60" style="left:${SPOTS[0][0] + 14}%;top:${SPOTS[0][1] - 2}%">${[0, 1, 2, 3].map(j => `<path d="M0,${8 + j * 13} q10,-6 20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0"/>`).join("")}</svg>` +
     r.pasos.map((s, k) => `<div class="pmw" style="left:${SPOTS[k][0]}%;top:${SPOTS[k][1]}%;--r:${[-14, 9, -6, 12][k]}deg">${sealSVG(s, k)}</div>`).join("");
@@ -382,7 +382,7 @@ function dossier(id) {
   const v = x => x == null || x === "" ? `<span class="sd">${SD}</span>` : esc(x);
   const blk = (o, label) => o ? `${esc(o.texto)}${o.t?.length ? ` <span class="sd">(${o.t.map(t => TER[t].n).join(", ")})</span>` : ""}${o.estado ? ` <span class="st-${o.estado}">· ${stName[o.estado]}</span>` : ""}${srcLinks(o.src)}` : `<span class="sd">${SD}</span>`;
   let h = "";
-  if (i.stamp) h += `<div class="stampbox"><img src="img/est2/${i.stamp}.webp" alt="Estampilla ${i.num}, ${esc(i.n)}"></div>`;
+  if (i.stamp) h += `<div class="stampbox"><img src="${i.stamp}.webp" alt="Estampilla ${i.num}, ${esc(i.n)}"></div>`;
   else if (i.rol === "estampilla") h += `<div class="plain">Estampilla ${i.num}<br>dibujo pendiente</div>`;
   h += `<span class="k">${i.rol === "estampilla" ? "Estampilla " + i.num : "Ingrediente sustituto"} · ${i.cat}</span><h2>${esc(i.n)}</h2>${i.sci ? `<div class="sci">${esc(i.sci)}${SCI_DOC.has(id) ? "" : " · nomenclatura botánica estándar, sin fuente cargada"}</div>` : ""}`;
   if (i.estado === "pend") h += `<p><span class="badge st-pend">Registro pendiente</span></p>`;
