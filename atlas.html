@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas · Todos a la Mesa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Montserrat:wght@400;500;600&family=Karla:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="topojson-client.min.js"></script>
+<style>
+/* el Atlas usa el mismo sistema que Inicio y La Mesa: site.css + estos componentes */
+:root{--m:clamp(16px,2vw,32px);--hmenu:58px}
+body.sel{overflow:hidden}
+[hidden]{display:none!important}
+.cab{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:clamp(18px,2vw,32px);row-gap:clamp(18px,3vh,30px);padding:clamp(14px,2vh,22px) var(--m) clamp(14px,2vh,20px);transition:opacity .45s}
+.cab .iso{grid-column:1/-1;grid-row:1;justify-self:start;display:block}
+.cab .iso i{display:block;width:36px;height:33px;background:url(isologo.png) center/contain no-repeat}
+.cab .iso:hover i{opacity:.75}
+.cab h1{grid-column:1;grid-row:1;font-size:clamp(52px,5.4vw,88px);line-height:.8;margin-left:-.05em}
+/* la explicación, separada del título: al otro extremo */
+.cab .txt{grid-column:2;grid-row:1;justify-self:end;font-size:13.5px;line-height:1.5;margin:0;max-width:27em;color:var(--tinta);padding-left:20px;border-left:1px solid var(--linea)}
+/* filtros: parte del Atlas, a la izquierda, fijos mientras se recorre */
+.atlasx{position:relative;border-top:1px solid var(--linea)}
+.fbar{position:absolute;left:var(--m);right:var(--m);top:6px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:20px;pointer-events:none;transition:opacity .45s}
+.fbar>*{pointer-events:auto}
+.filtro{display:flex;align-items:center;flex-wrap:wrap;margin:0}
+.fbar .ayuda{font:400 9.5px/1.3 var(--texto);letter-spacing:.06em;text-transform:uppercase;color:var(--suave);opacity:.7;margin:0}
+.filtro button{transition:color .3s,opacity .3s;font:400 11px/1 var(--texto);letter-spacing:.08em;text-transform:uppercase;padding:10px 0;background:none;border:0;color:var(--tinta);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.filtro button i{width:8px;height:8px;border-radius:50%;background:var(--c);display:block}
+.filtro button[aria-pressed=false]{opacity:.62}
+.filtro button[aria-pressed=true]{color:var(--tinta);opacity:1}
+.filtro button[aria-pressed=true] span.t{box-shadow:0 1px 0 currentColor}
+.filtro button[aria-pressed=true] i{box-shadow:0 0 0 2px var(--papel),0 0 0 3px var(--c)}
+.filtro button:hover{color:var(--acento);opacity:1}
+.filtro span{margin:0 clamp(10px,1.6vw,26px);font-size:11px}
+.escena{position:relative;height:calc(100vh - var(--hmenu));min-height:420px;overflow:hidden;cursor:grab;touch-action:none}
+.escena:active{cursor:grabbing}
+/* isólogo provisorio: un círculo hasta tener el definitivo */
+.menu .logo.iso{width:auto;margin-right:40px}
+.menu .logo.iso i{display:block;width:38px;height:38px;border:1.6px solid var(--tinta);border-radius:50%}
+.menu .logo.iso:hover i{border-color:var(--acento)}
+/* estampilla abierta: solo la postal y su ficha, sobre blanco */
+body,.panel,.menu{transition:background-color .5s}
+#lienzo,.pie{transition:opacity .5s}
+body.sel{background:var(--papel)}
+body.sel #lienzo,body.sel .pie,body.sel .cab,body.sel .fbar,body.sel .ctrl{opacity:0;pointer-events:none}
+body.sel .escena{cursor:default}
+#contenido{transition:margin-right .5s cubic-bezier(.3,.7,.2,1)}
+body.pon #contenido{margin-right:min(440px,100vw)}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pie{position:absolute;left:var(--m);bottom:12px;opacity:.7;display:flex;gap:22px;font:400 9.5px/1.3 var(--texto);letter-spacing:.06em;text-transform:uppercase;color:var(--suave);pointer-events:none}
+.pie svg{vertical-align:middle;margin-right:6px}
+
+/* lienzo */
+.postal{position:fixed;left:calc((100vw - min(440px,100vw)) / 2);top:calc(50% + 24px);transform:translate(-50%,-50%);z-index:4;width:min(400px,30vw,calc((100vh - 230px) * .7));display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.postal .pcap,.postal .phint{text-align:center}
+.postal .px{align-self:center!important}
+.postal .pcard{position:relative;width:100%;aspect-ratio:681/845;transform-origin:top left;transition:transform .75s cubic-bezier(.3,.7,.2,1);pointer-events:auto}
+.postal .fl{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.2,1);transform:rotate(-3deg)}
+.postal .pcard.fl-on .fl{transform:rotate(-3deg) rotateY(180deg)}
+.postal img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;filter:drop-shadow(0 0 1px rgba(73,51,47,.3)) drop-shadow(0 14px 26px rgba(73,51,47,.18))}
+.postal img.b{transform:rotateY(180deg)}
+.postal .cancel{position:absolute;inset:0;pointer-events:none;transition:opacity .4s}
+.postal .pcard.fl-on .cancel{opacity:.15}
+.postal .pmw{position:absolute;width:42%;transform:translate(-50%,-50%) rotate(var(--r))}
+.postal .pm{width:100%;display:block;overflow:visible;opacity:0}
+.postal.in .pm{animation:estampar .42s cubic-bezier(.2,.8,.3,1.2) forwards;animation-delay:calc(.8s + var(--i) * .38s)}
+@keyframes estampar{0%{opacity:0;transform:scale(1.7)}70%{opacity:.95}100%{opacity:.9;transform:scale(1)}}
+.postal .pm .c1{fill:none;stroke:#E4572E;stroke-width:2.6}
+.postal .pm .c2{fill:none;stroke:#E4572E;stroke-width:1.2}
+.postal .pm text{fill:#E4572E;text-transform:uppercase}
+.postal .pm .t1{font:600 9.6px/1 var(--texto);letter-spacing:.2em}
+.postal .pm .t2{font:600 7.6px/1 var(--texto);letter-spacing:.14em}
+.postal .pm.dib .sp,.postal .pm.dib .sl{fill:#E4572E}
+.postal .pm.dib .sl{font:700 7.67px Inter,var(--texto)}
+.postal .pm.dib textPath{font:700 6px Inter,var(--texto);white-space:pre}
+.postal .pm.dib .tc{font:600 8px/1 var(--texto);letter-spacing:.06em}
+.postal .pm .t3{font:500 13px/1 var(--display);letter-spacing:-.01em}
+.postal .ondas{position:absolute;width:52%;overflow:visible;opacity:0}
+.postal.in .ondas{animation:estampar .4s ease-out .7s forwards}
+.postal .ondas path{fill:none;stroke:#E4572E;stroke-width:2}
+.postal .pcap,.postal .phint,.postal .px{opacity:0;transition:opacity .5s .6s}
+.postal.in .pcap,.postal.in .phint,.postal.in .px{opacity:1}
+.postal .pcap{margin:22px 0 0;font:500 13px/1.3 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--tinta)}
+.postal .pcap span:last-child{color:var(--acento)}
+.postal .phint{margin:6px 0 0;font:400 10px/1.3 var(--texto);letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+.postal .px{pointer-events:auto;align-self:flex-start;margin-top:10px;background:none;border:0;border-bottom:1px solid var(--tinta);padding:3px 0;font:400 10px/1 var(--texto);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta);cursor:pointer}
+.postal .px:hover{color:var(--acento);border-color:var(--acento)}
+/* controles de exploración: texto chico, sin cajas */
+.ctrl{position:absolute;right:var(--m);bottom:6px;z-index:5;display:flex;align-items:center;gap:2px;padding:4px 0 4px 10px;opacity:.62;transition:opacity .3s}
+.ctrl:hover,.ctrl:focus-within{opacity:1}
+.ctrl button{background:none;border:0;color:var(--tinta);cursor:pointer;font:400 9.5px/1 var(--texto);letter-spacing:.1em;text-transform:uppercase;padding:8px 7px;display:inline-flex;align-items:center;gap:6px}
+.ctrl button.z{font:300 18px/1 var(--texto);padding:4px 8px;letter-spacing:0}
+.ctrl button:hover{color:var(--acento)}
+.ctrl button:disabled{opacity:.3;cursor:default;color:var(--tinta)}
+.ctrl i{width:1px;height:14px;background:var(--linea);margin:0 4px}
+.ctrl .nivel{font:400 10.5px/1 var(--texto);letter-spacing:.06em;color:var(--suave);min-width:3.4em;text-align:center}
+/* pantalla completa: el Atlas solo, con sus filtros */
+.atlasx:fullscreen{background:var(--papel);display:flex;flex-direction:column}
+.atlasx:fullscreen .escena{height:auto;flex:1}
+body.fs .cab,body.fs .menu{display:none}
+body.fs .atlasx{position:fixed;inset:0;z-index:35;background:var(--papel);display:flex;flex-direction:column}
+body.fs .escena{height:auto;flex:1}
+/* matasellos dibujados */
+.msello [class^=ms-]{fill:#49332F}
+.fondo{fill:var(--papel);fill-opacity:.94}
+.msello .disco{fill:#49332F}.msello .blanco text{fill:#fff}
+.msello text{font-family:Inter,var(--texto);font-weight:400}
+.msello .ms-8{font-size:24px;font-weight:500}.msello .ms-2{font-size:22px;font-weight:500}
+.msello .ms-1,.msello .ms-5{font-size:21.2px}.msello .ms-3,.msello .ms-4{font-size:138.35px}.msello .ms-7{font-size:103.49px}
+.msello .ms-3,.msello .ms-4,.msello .ms-5,.msello .ms-7,.msello .ms-10,.msello .ms-11{letter-spacing:.14em}.msello .ms-9{letter-spacing:.13em}.msello .ms-12{letter-spacing:.11em}
+.mat{cursor:pointer}.mat:hover .msello{opacity:.75}
+.carta{pointer-events:none;mix-blend-mode:multiply}
+.cap{font:400 16px/1 var(--texto);letter-spacing:.14em;text-transform:uppercase;fill:var(--suave)}
+.anillo{fill:none;stroke:var(--tinta);stroke-width:1;stroke-dasharray:2 7;opacity:.22}.anillo.b{opacity:.12}
+.onda{fill:none;stroke:var(--tinta);stroke-width:1.05;opacity:.3}
+.llegada{pointer-events:none}
+.llegada .a1{fill:var(--papel);fill-opacity:.0;stroke:var(--tinta);stroke-width:1.6;opacity:.75}
+.llegada .a2{fill:none;stroke:var(--tinta);stroke-width:.8;opacity:.6}
+.llegada .atxt{font:600 12px/1 var(--texto);letter-spacing:.24em;text-transform:uppercase;fill:var(--tinta)}
+.feed,.ruta{fill:none;stroke-linecap:round;mix-blend-mode:multiply;transition:opacity .45s,stroke-width .3s}
+.feed{stroke-width:2.7;opacity:.75}
+.ruta{stroke-width:5.8;opacity:.82;cursor:pointer}
+.ruta.parcial{stroke-dasharray:7 5}
+.ruta.multi{opacity:.34}
+.ruta.multi.lit{opacity:.5}
+.ruta.multi.dim{opacity:.05}
+.ruta.lit,.feed.lit{opacity:1;stroke-width:6.6}
+.feed.lit{stroke-width:3}
+.ruta.dim,.feed.dim{opacity:.13}
+.mat{transition:opacity .45s;cursor:default}
+.mat .m1{fill:var(--papel);fill-opacity:.9;stroke:#E4572E;stroke-width:2.3}
+.mat .m2{fill:none;stroke:#E4572E;stroke-width:1.15}
+.mat .mtxt{font:600 12px/1 var(--texto);letter-spacing:.2em;text-transform:uppercase;fill:#E4572E}
+.mat .mnum{font:500 33px/1 var(--display);fill:#E4572E}
+.mat.dim{opacity:.25}
+.pro,.fin{transition:opacity .45s}
+.ondita{fill:none;stroke-width:2;stroke-linecap:round}
+.pname{font:500 26px/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;fill:var(--tinta)}
+.pcom{font:400 15px/1 var(--texto);letter-spacing:.1em;text-transform:uppercase}
+.fname{font:500 25px/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;fill:var(--tinta)}
+.fsub{font:400 15px/1 var(--texto);letter-spacing:.08em;text-transform:uppercase;fill:var(--suave)}
+.fin{cursor:pointer}.fin.lit .fname{fill:var(--acento)}
+.pro.dim,.fin.dim{opacity:.18}
+.est{cursor:pointer;outline:none;transition:opacity .45s,filter .45s}
+.est .face{transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.est image{filter:drop-shadow(0 0 1px rgba(73,51,47,.28)) drop-shadow(0 3px 7px rgba(73,51,47,.12))}
+.est .marco{fill:none;stroke:var(--acento);stroke-width:1.4;stroke-dasharray:3 3;opacity:0;transition:opacity .3s}
+.est:hover .face,.est:focus-visible .face{transform:scale(1.12)}
+.est.on .face{transform:scale(1.16)}
+.est.on .marco,.est:focus-visible .marco{opacity:1}
+.est.dim{opacity:.3;filter:grayscale(1)}
+.pasos{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--tinta)}
+.pasos li{padding:12px 0;border-bottom:1px solid var(--linea);font-size:14px;line-height:1.45}
+.sello{display:inline-block;border:1px solid var(--tinta);border-radius:999px;padding:4px 9px;margin:0 10px 6px 0;font:400 9.5px/1 var(--texto);letter-spacing:.14em;text-transform:uppercase;transform:rotate(-3deg)}
+
+/* panel: resumen (nivel 2) y ficha documental (nivel 3) */
+.panel{position:fixed;right:0;top:0;bottom:0;width:min(440px,100vw);z-index:40;background:var(--papel);border-left:1px solid var(--linea);transform:translateX(100%);transition:transform .5s cubic-bezier(.3,.7,.2,1);display:flex;flex-direction:column}
+body.pon .panel{transform:none}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--tinta)}
+.ph .mini,.mini{font:400 11px/1.2 var(--texto);letter-spacing:.1em;text-transform:uppercase;margin:0}
+.ph button{font:400 11px/1 var(--texto);letter-spacing:.1em;text-transform:uppercase;background:none;border:0;color:var(--tinta);cursor:pointer;padding:4px 0}
+.ph button:hover{color:var(--acento)}
+.pb{overflow-y:auto;padding:18px 22px 44px;flex:1}
+.pb h2{font-size:clamp(30px,3vw,40px);margin:8px 0 4px}
+.pb .sci{font-style:italic;font-size:13px;color:var(--suave);margin:0}
+.datos{margin:22px 0 22px;border-top:1px solid var(--tinta)}
+.datos>div{display:grid;grid-template-columns:130px 1fr;gap:14px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.datos dt{font:400 11px/1.4 var(--texto);letter-spacing:.1em;text-transform:uppercase}.datos dd{margin:0;font-size:14px;line-height:1.45}
+.cdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:8px}
+.stampbox{position:relative;width:200px;height:248px;margin:6px auto 18px}
+.stampbox .fl{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.stampbox.fl-on .fl{transform:rotateY(180deg)}
+.stampbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;filter:drop-shadow(0 4px 10px rgba(73,51,47,.14))}
+.stampbox img.b{transform:rotateY(180deg)}
+.stamphint{text-align:center;font:400 10px/1.4 var(--texto);letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:4px 0 14px}
+.sd{color:var(--suave);font-style:italic}
+.lnk{background:none;border:0;padding:0;color:inherit;font:inherit;border-bottom:1px solid var(--tinta);cursor:pointer;text-decoration:none}
+.lnk:hover{color:var(--acento);border-color:var(--acento)}
+/* ficha documental (contenido existente, en la tipografía del sitio) */
+.pb .k{font:400 10px/1.4 var(--texto);letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+.sec{border-top:1px solid var(--tinta);margin-top:22px;padding-top:10px}
+.sec h4{font:400 11px/1 var(--texto);letter-spacing:.1em;text-transform:uppercase;margin:0 0 10px}
+.sec h4 button{display:none}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;font-size:13px;line-height:1.45;margin:0}
+.kv dt{font:400 10.5px/1.5 var(--texto);letter-spacing:.08em;text-transform:uppercase;color:var(--suave)}.kv dd{margin:0}
+.item{font-size:13px;line-height:1.45;padding:7px 0;border-bottom:1px solid var(--linea)}
+.item .k{display:block}
+.srcs{display:inline-flex;gap:5px;flex-wrap:wrap;margin-left:4px}
+.srcs a{font:400 10px/1 var(--texto);letter-spacing:.06em;color:var(--acento);text-decoration:none;border-bottom:1px solid var(--acento)}
+.st-pend{color:#CC8E83}.st-parcial{color:var(--acento)}
+.badge{display:inline-block;border:1px solid currentColor;padding:3px 6px;font:400 9.5px/1 var(--texto);text-transform:uppercase;letter-spacing:.1em;transform:rotate(-3deg)}
+.chipl{display:inline-block;border:1px solid var(--tinta);background:none;color:var(--tinta);padding:3px 7px;font:400 11px/1.2 var(--texto);margin:0 4px 4px 0}
+button.chipl{cursor:pointer}button.chipl:hover{color:var(--acento);border-color:var(--acento)}
+.mini.svg,.pb svg.mini{display:block;width:100%}
+.pb .btn{margin-top:4px}
+@media (max-width:820px){.cab{grid-template-columns:1fr;row-gap:14px}.cab .txt{grid-column:1/-1;grid-row:3;justify-self:start;font-size:13.5px}.fbar{position:static;padding:6px var(--m)}.pie,.fbar .ayuda{display:none}body.pon #contenido{margin-right:0}.ctrl .txtb{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- pasaporte como postal: la estampilla (mismo tamaño) se apoya en la esquina de la carta ---------- */
+:root{--sw:min(290px,22vw,calc((100vh - 220px) * .62));--sh:calc(var(--sw) * 1.2408);--cw:min(500px,44vw);--x0:calc((100vw - (var(--sw) * .62 + var(--cw))) / 2);--ct:max(calc(18px + var(--sh) * .3),calc(50vh - 170px))}
+body.pon #contenido{margin-right:0!important}
+/* con la postal abierta queda solo el isólogo, chiquito */
+body.sel .cab{opacity:1;pointer-events:none}
+body.sel .cab h1,body.sel .cab .txt{opacity:0}
+
+.cab .iso i{transition:width .4s,height .4s}
+body.sel .cab .iso i{width:28px;height:26px}
+.postal{left:var(--x0)!important;top:calc(var(--ct) - var(--sh) * .3)!important;transform:none!important;width:var(--sw)!important;z-index:45!important}
+.postal .pcard{aspect-ratio:681/845}
+.postal .pcap,.postal .px{display:none!important}
+.panel{left:calc(var(--x0) + var(--sw) * .62);right:auto;top:var(--ct);bottom:auto;width:var(--cw);max-height:calc(100vh - var(--ct) - 26px);border:0;
+ background:#FCF8F1 url(papel.jpg) center/300px auto;background-blend-mode:multiply;box-shadow:0 1px 2px rgba(73,51,47,.12),0 18px 40px rgba(73,51,47,.14);
+ transform:translateY(18px);opacity:0;pointer-events:none;transition:opacity .5s .25s,transform .6s .25s cubic-bezier(.3,.7,.2,1);z-index:40}
+body.pon .panel{transform:none;opacity:1;pointer-events:auto}
+body.sel .panel{background-color:#FCF8F1}
+.panel .ph{position:absolute;right:14px;top:10px;border:0;padding:0;z-index:2}
+.panel #pX{font:300 22px/1 var(--texto);letter-spacing:0;padding:4px 8px}
+.panel .pb{padding:26px 30px 26px 26px}
+.panel .hueco{float:left;width:calc(var(--sw) * .38 + 4px);height:calc(var(--sh) * .7 - 26px + 8px);margin-left:-26px}
+.panel .pb h2{font-size:clamp(26px,2.8vw,40px);margin:8px 0 10px;line-height:.95}
+.panel .ruta{font:500 clamp(11px,.95vw,13px)/1.35 var(--display);text-transform:uppercase;letter-spacing:.04em;margin:0 0 18px;color:var(--tinta)}
+.panel .ruta em{font-style:normal;color:var(--acento)}
+.panel .datos{border-top:0;margin:0 0 10px;overflow:hidden}
+.panel .datos>div{grid-template-columns:118px 1fr;border-bottom:0;padding:4px 0}
+.panel .datos dd{font-size:12.5px}
+.panel .datos dt{font-size:9.5px;letter-spacing:.14em;color:var(--suave)}
+.panel .sucedio{clear:both;padding-top:14px;letter-spacing:.2em;font-size:10.5px}
+.panel .sucedio::after{content:"";display:block;width:24px;height:6px;margin-top:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 6'%3E%3Cpath d='M1,3 q2.75,-2.6 5.5,0 t5.5,0 t5.5,0' fill='none' stroke='%2349332F' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") left/contain no-repeat}
+.panel .pasos{border-top:0}.panel .pasos li{border-bottom:0;font-size:13px;padding:8px 0}
+@media (max-width:820px){:root{--sw:46vw;--cw:92vw;--x0:4vw;--ct:calc(16px + 46vw * 1.24 - 40px)}
+ .postal{left:50%!important;transform:translateX(-50%)!important;top:16px!important}
+ .panel{left:4vw}.panel .hueco{display:none}.panel .pb{padding:64px 20px 28px}}
+.menu{z-index:50}
+</style><style>/* fondo blanco en el Atlas */:root{--papel:#FFFFFF}html,body,.menu{background-color:#FFFFFF}</style>
+<style>.titulo-mano{display:block;margin:0;line-height:0}.titulo-mano img{display:block;height:100%;width:auto}
+</style>
+</head><body>
+<a class="skip" href="#lienzo">Saltar al Atlas</a>
+
+<header class="menu"><div class="in"><a class="logo" href="index.html" aria-label="Todos a la Mesa, inicio"><img src="isologo.png" alt=""></a><nav aria-label="Secciones"><span>|</span><a href="index.html">Inicio</a><span>|</span><a href="atlas.html" aria-current=page>Atlas</a><span>|</span><a href="la-mesa.html">La Mesa</a><span>|</span><a href="perfil.html">Perfil</a><span>|</span></nav></div></header>
+<main id="contenido">
+<div class="cab">
+  <h1 class="titulo-mano" style="height:clamp(64px,7vw,112px)"><img src="img/palabras/atlas.svg" alt="Atlas"></h1>
+  <p class="txt">¿Qué les pasa a los ingredientes cuando las comunidades que los usan migran? Doce recorridos documentados: de dónde venían, qué encontraron en la Argentina y en qué se transformaron.</p>
+</div>
+<section class="atlasx" id="atlasx" aria-label="Atlas">
+<div class="fbar">
+  <nav class="filtro" id="coms" aria-label="Filtrar por comunidad">
+    <button data-c="" aria-pressed="true"><span class="t">Todas</span></button><span>|</span>
+    <button data-c="ita" aria-pressed="false" style="--c:#E4572E"><i></i><span class="t">Italiana</span></button><span>|</span>
+    <button data-c="arm" aria-pressed="false" style="--c:#FAC748"><i></i><span class="t">Armenia</span></button><span>|</span>
+    <button data-c="jud" aria-pressed="false" style="--c:#9B882A"><i></i><span class="t">Judía</span></button><span>|</span>
+    <button data-c="cor" aria-pressed="false" style="--c:#8DA7BE"><i></i><span class="t">Coreana</span></button>
+  </nav>
+  <p class="ayuda">Arrastrá para recorrer · pellizcá o usá Ctrl/⌘ + rueda para acercar</p>
+</div>
+<div class="escena">
+  <svg id="lienzo" role="group" aria-label="Recorridos de los ingredientes: procedencia, llegada a la Argentina y transformación">
+    <defs><marker id="flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#D74E21" stroke-width="1.4"/></marker></defs>
+  </svg>
+  <div class="postal" id="postal" hidden aria-live="polite">
+    <div class="pcard"><div class="fl"><img class="f" alt=""></div><div class="cancel" aria-hidden="true"></div></div>
+    <p class="pcap"></p><button class="px" aria-label="Cerrar postal">Cerrar ×</button>
+  </div>
+  <div class="ctrl" role="toolbar" aria-label="Explorar el Atlas">
+    <button class="z" id="zOut" aria-label="Alejar">−</button><span class="nivel" id="zNivel">100%</span><button class="z" id="zIn" aria-label="Acercar">+</button><i></i>
+    <button id="zReset" aria-label="Volver a la vista inicial"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="7" cy="7" r="5.6"/><circle cx="7" cy="7" r="1.4"/></svg><span class="txtb">Vista inicial</span></button><i></i>
+    <button id="zFull" aria-label="Pantalla completa"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9"/></svg><span class="txtb">Pantalla completa</span></button>
+  </div>
+  <div class="pie" aria-hidden="true">
+    <span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="#49332F" stroke-width="3"/></svg>recorrido documentado</span>
+    <span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="#49332F" stroke-width="3" stroke-dasharray="7 5"/></svg>fuente parcial</span>
+    <span><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="none" stroke="#49332F"/><circle cx="8" cy="8" r="4.5" fill="none" stroke="#49332F" stroke-width=".7"/></svg>matasellos: proceso documentado · el número dice cuántos ingredientes pasan por él</span>
+  </div>
+</div>
+</section>
+</main>
+<aside class="panel" id="panel" aria-live="polite">
+  <div class="ph"><span class="mini" id="pKind" hidden>Ingrediente</span><button id="pBack" hidden>← Resumen</button><button id="pX" aria-label="Cerrar">×</button></div>
+  <div class="pb" id="pBody"></div>
+</aside>
+<div class="tip" id="tip" hidden></div>
+<script src="atlas-data.js"></script>
+<script src="atlas-recorridos.js"></script>
+<script src="matasellos.js"></script>
+<script src="sellos-postal.js"></script>
+<script src="atlas-app.js"></script>
+</body></html>
