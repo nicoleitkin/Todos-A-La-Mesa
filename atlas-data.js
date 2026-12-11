@@ -20,7 +20,7 @@ meta: {
 
 /* ---------------------------------------------------------------- comunidades */
 comunidades: {
-  ita: { nombre: "Italiana", color: "#E4572E",
+  ita: { nombre: "Italiana", color: "#E2682D",
     procedencia: [
       { t: "T-ITN", texto: "Noroeste de Italia: mayoría de los arribos entre 1880 y 1884", src: ["S39"] },
       { t: "T-ITS", texto: "Sur de Italia: mayoría de los arribos hacia 1910–1914", src: ["S39"] } ],

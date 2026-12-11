@@ -64,7 +64,7 @@ const yearSrc = s => { const m = (SRC[s]?.t || "").match(/(1[89]\d\d|20\d\d)/); 
 const $ = s => document.querySelector(s);
 const YMAX = 2026;
 // paleta institucional: oliva, celeste, coral, amarillo (tinta ciruela para el texto)
-const COL = { ita: "#E4572E", jud: "#9B882A", arm: "#FAC748", cor: "#8DA7BE" };
+const COL = { ita: "#E2682D", jud: "#9B882A", arm: "#FAC748", cor: "#8DA7BE" };
 const INK = "#49332F";
 const STAMPS = { "I-PEPINO": "12-pepino-en-salmuera", "I-CORDERO": "13-cordero", "I-FENOGRECO": "14-fenogreco", "I-BULGUR": "15-bulgur", "I-PARRA": "16-hojas-de-parra", "I-AJIALEPO": "17-aji-de-alepo", "I-YOGUR": "18-yogur", "I-HAKUSAI": "19-hakusai", "I-GOCHU": "20-gochugaru", "I-ARROZ": "21-arroz", "I-SOJA": "22-soja", "I-SESAMO": "23-sesamo", "I-AJO": "24-ajo" };
 MAIN.forEach(i => { if (!i.stamp && STAMPS[i.id]) { i.stamp = STAMPS[i.id]; i.ilusPend = true; } });

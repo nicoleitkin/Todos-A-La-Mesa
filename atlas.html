@@ -65,19 +65,19 @@ body.pon #contenido{margin-right:min(440px,100vw)}
 .postal .pm{width:100%;display:block;overflow:visible;opacity:0}
 .postal.in .pm{animation:estampar .42s cubic-bezier(.2,.8,.3,1.2) forwards;animation-delay:calc(.8s + var(--i) * .38s)}
 @keyframes estampar{0%{opacity:0;transform:scale(1.7)}70%{opacity:.95}100%{opacity:.9;transform:scale(1)}}
-.postal .pm .c1{fill:none;stroke:#E4572E;stroke-width:2.6}
-.postal .pm .c2{fill:none;stroke:#E4572E;stroke-width:1.2}
-.postal .pm text{fill:#E4572E;text-transform:uppercase}
+.postal .pm .c1{fill:none;stroke:#E2682D;stroke-width:2.6}
+.postal .pm .c2{fill:none;stroke:#E2682D;stroke-width:1.2}
+.postal .pm text{fill:#E2682D;text-transform:uppercase}
 .postal .pm .t1{font:600 9.6px/1 var(--texto);letter-spacing:.2em}
 .postal .pm .t2{font:600 7.6px/1 var(--texto);letter-spacing:.14em}
-.postal .pm.dib .sp,.postal .pm.dib .sl{fill:#E4572E}
+.postal .pm.dib .sp,.postal .pm.dib .sl{fill:#E2682D}
 .postal .pm.dib .sl{font:700 7.67px Inter,var(--texto)}
 .postal .pm.dib textPath{font:700 6px Inter,var(--texto);white-space:pre}
 .postal .pm.dib .tc{font:600 8px/1 var(--texto);letter-spacing:.06em}
 .postal .pm .t3{font:500 13px/1 var(--display);letter-spacing:-.01em}
 .postal .ondas{position:absolute;width:52%;overflow:visible;opacity:0}
 .postal.in .ondas{animation:estampar .4s ease-out .7s forwards}
-.postal .ondas path{fill:none;stroke:#E4572E;stroke-width:2}
+.postal .ondas path{fill:none;stroke:#E2682D;stroke-width:2}
 .postal .pcap,.postal .phint,.postal .px{opacity:0;transition:opacity .5s .6s}
 .postal.in .pcap,.postal.in .phint,.postal.in .px{opacity:1}
 .postal .pcap{margin:22px 0 0;font:500 13px/1.3 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--tinta)}
@@ -104,6 +104,7 @@ body.fs .escena{height:auto;flex:1}
 .msello [class^=ms-]{fill:#49332F}
 .fondo{fill:var(--papel);fill-opacity:.94}
 .msello .disco{fill:#49332F}.msello .blanco text{fill:#fff}
+.llegada .msello .disco{fill:#fff}.llegada .msello .blanco text{fill:#49332F}.llegada .msello text{font-weight:500}
 .msello text{font-family:Inter,var(--texto);font-weight:400}
 .msello .ms-8{font-size:24px;font-weight:500}.msello .ms-2{font-size:22px;font-weight:500}
 .msello .ms-1,.msello .ms-5{font-size:21.2px}.msello .ms-3,.msello .ms-4{font-size:138.35px}.msello .ms-7{font-size:103.49px}
@@ -128,10 +129,10 @@ body.fs .escena{height:auto;flex:1}
 .feed.lit{stroke-width:3}
 .ruta.dim,.feed.dim{opacity:.13}
 .mat{transition:opacity .45s;cursor:default}
-.mat .m1{fill:var(--papel);fill-opacity:.9;stroke:#E4572E;stroke-width:2.3}
-.mat .m2{fill:none;stroke:#E4572E;stroke-width:1.15}
-.mat .mtxt{font:600 12px/1 var(--texto);letter-spacing:.2em;text-transform:uppercase;fill:#E4572E}
-.mat .mnum{font:500 33px/1 var(--display);fill:#E4572E}
+.mat .m1{fill:var(--papel);fill-opacity:.9;stroke:#E2682D;stroke-width:2.3}
+.mat .m2{fill:none;stroke:#E2682D;stroke-width:1.15}
+.mat .mtxt{font:600 12px/1 var(--texto);letter-spacing:.2em;text-transform:uppercase;fill:#E2682D}
+.mat .mnum{font:500 33px/1 var(--display);fill:#E2682D}
 .mat.dim{opacity:.25}
 .pro,.fin{transition:opacity .45s}
 .ondita{fill:none;stroke-width:2;stroke-linecap:round}
@@ -246,7 +247,7 @@ body.sel .panel{background-color:#FCF8F1}
 <div class="fbar">
   <nav class="filtro" id="coms" aria-label="Filtrar por comunidad">
     <button data-c="" aria-pressed="true"><span class="t">Todas</span></button><span>|</span>
-    <button data-c="ita" aria-pressed="false" style="--c:#E4572E"><i></i><span class="t">Italiana</span></button><span>|</span>
+    <button data-c="ita" aria-pressed="false" style="--c:#E2682D"><i></i><span class="t">Italiana</span></button><span>|</span>
     <button data-c="arm" aria-pressed="false" style="--c:#FAC748"><i></i><span class="t">Armenia</span></button><span>|</span>
     <button data-c="jud" aria-pressed="false" style="--c:#9B882A"><i></i><span class="t">Judía</span></button><span>|</span>
     <button data-c="cor" aria-pressed="false" style="--c:#8DA7BE"><i></i><span class="t">Coreana</span></button>
@@ -255,7 +256,7 @@ body.sel .panel{background-color:#FCF8F1}
 </div>
 <div class="escena">
   <svg id="lienzo" role="group" aria-label="Recorridos de los ingredientes: procedencia, llegada a la Argentina y transformación">
-    <defs><marker id="flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#D74E21" stroke-width="1.4"/></marker></defs>
+    <defs><marker id="flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#E2682D" stroke-width="1.4"/></marker></defs>
   </svg>
   <div class="postal" id="postal" hidden aria-live="polite">
     <div class="pcard"><div class="fl"><img class="f" alt=""></div><div class="cancel" aria-hidden="true"></div></div>
